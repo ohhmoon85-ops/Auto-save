@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A-SARP — 자율 구조 의사결정 플랫폼</title>
+  <style>
+    :root {
+      --bg:        #0a0e1a;
+      --surface:   #111827;
+      --border:    #1f2d45;
+      --accent:    #00d4ff;
+      --accent2:   #0066ff;
+      --warn:      #ff6b35;
+      --success:   #00e676;
+      --text:      #e2e8f0;
+      --text-muted:#64748b;
+      --radius:    12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ─────────────────────────── */
+    header {
+      position: relative;
+      overflow: hidden;
+      padding: 80px 24px 60px;
+      text-align: center;
+      background: linear-gradient(135deg, #0a0e1a 0%, #0d1b3e 50%, #0a0e1a 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 600px 300px at 50% 0%, rgba(0,212,255,.08) 0%, transparent 70%),
+        radial-gradient(ellipse 400px 200px at 20% 100%, rgba(0,102,255,.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,212,255,.4);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: clamp(28px, 5vw, 52px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+    }
+    header .subtitle {
+      font-size: clamp(14px, 2.5vw, 18px);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 32px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .tag {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tag-blue   { background: rgba(0,102,255,.2);  color: #60a5fa; border: 1px solid rgba(0,102,255,.3); }
+    .tag-cyan   { background: rgba(0,212,255,.15); color: var(--accent); border: 1px solid rgba(0,212,255,.3); }
+    .tag-orange { background: rgba(255,107,53,.15); color: #fb923c; border: 1px solid rgba(255,107,53,.3); }
+    .tag-green  { background: rgba(0,230,118,.15); color: var(--success); border: 1px solid rgba(0,230,118,.3); }
+
+    .btn-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all .2s;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      color: #fff;
+      border: none;
+    }
+    .btn-primary:hover { opacity: .85; transform: translateY(-1px); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── LAYOUT ─────────────────────────── */
+    main { max-width: 1100px; margin: 0 auto; padding: 60px 24px; }
+    section { margin-bottom: 72px; }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: clamp(22px, 3.5vw, 32px);
+      font-weight: 700;
+      margin-bottom: 40px;
+      color: #fff;
+    }
+
+    /* ── OODA LOOP ───────────────────────── */
+    .ooda-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .ooda-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color .2s, transform .2s;
+    }
+    .ooda-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .ooda-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+    .ooda-card.detect::before  { background: linear-gradient(90deg, #00d4ff, #0066ff); }
+    .ooda-card.reason::before  { background: linear-gradient(90deg, #a855f7, #6366f1); }
+    .ooda-card.predict::before { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+    .ooda-card.direct::before  { background: linear-gradient(90deg, #00e676, #00bcd4); }
+
+    .ooda-step {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .ooda-card.detect .ooda-step  { color: var(--accent); }
+    .ooda-card.reason .ooda-step  { color: #c084fc; }
+    .ooda-card.predict .ooda-step { color: #fbbf24; }
+    .ooda-card.direct .ooda-step  { color: var(--success); }
+
+    .ooda-icon { font-size: 28px; margin-bottom: 12px; }
+    .ooda-card h3 { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+    .ooda-card p  { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .ooda-features { list-style: none; margin-top: 14px; }
+    .ooda-features li {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ooda-features li::before {
+      content: '▸';
+      color: var(--accent);
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    /* ── ARROW ───────────────────────────── */
+    .ooda-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 20px;
+      padding: 0 4px;
+    }
+
+    /* ── STATS ───────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      text-align: center;
+      transition: border-color .2s;
+    }
+    .stat-card:hover { border-color: var(--accent); }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── ARCHITECTURE ────────────────────── */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .arch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: border-color .2s;
+    }
+    .arch-card:hover { border-color: rgba(0,212,255,.4); }
+    .arch-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .arch-icon {
+      width: 40px; height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .arch-icon.blue   { background: rgba(0,102,255,.2); }
+    .arch-icon.purple { background: rgba(168,85,247,.2); }
+    .arch-icon.orange { background: rgba(245,158,11,.2); }
+    .arch-icon.green  { background: rgba(0,230,118,.2); }
+    .arch-icon.red    { background: rgba(239,68,68,.2); }
+    .arch-card h3     { font-size: 15px; font-weight: 700; color: #fff; }
+    .arch-card .file  { font-size: 11px; color: var(--text-muted); font-family: monospace; margin-top: 2px; }
+    .arch-card p      { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .tech-chips       { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+    .chip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(0,212,255,.1);
+      color: var(--accent);
+      border: 1px solid rgba(0,212,255,.2);
+    }
+
+    /* ── SECURITY ────────────────────────── */
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .security-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+    }
+    .security-card .sec-icon { font-size: 32px; margin-bottom: 10px; }
+    .security-card h4 { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .security-card p  { font-size: 12px; color: var(--text-muted); }
+
+    /* ── PIPELINE ────────────────────────── */
+    .pipeline {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      overflow-x: auto;
+    }
+    .pipeline-flow {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-width: 600px;
+    }
+    .pipe-node {
+      flex: 1;
+      text-align: center;
+      padding: 16px 8px;
+      border-radius: 8px;
+    }
+    .pipe-node.geoint  { background: rgba(0,102,255,.15); border: 1px solid rgba(0,102,255,.3); }
+    .pipe-node.sigint  { background: rgba(168,85,247,.15); border: 1px solid rgba(168,85,247,.3); }
+    .pipe-node.osint   { background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.3); }
+    .pipe-node.fusion  { background: rgba(0,212,255,.15); border: 1px solid rgba(0,212,255,.3); }
+    .pipe-node.output  { background: rgba(0,230,118,.15); border: 1px solid rgba(0,230,118,.3); }
+    .pipe-node .icon   { font-size: 22px; margin-bottom: 6px; }
+    .pipe-node h4      { font-size: 12px; font-weight: 700; color: #fff; }
+    .pipe-node p       { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+    .pipe-arrow        { font-size: 16px; color: var(--text-muted); padding: 0 6px; flex-shrink: 0; }
+
+    /* ── GUARDRAIL ───────────────────────── */
+    .guardrail-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .guardrail-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .guardrail-item .g-icon {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      background: rgba(255,107,53,.15);
+      border: 1px solid rgba(255,107,53,.3);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .guardrail-item h4 { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .guardrail-item p  { font-size: 12px; color: var(--text-muted); }
+
+    /* ── FOOTER ─────────────────────────── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 24px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── RESPONSIVE ─────────────────────── */
+    @media (max-width: 600px) {
+      .ooda-arrow { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header>
+  <div class="badge">NDRS · National Disaster Response System</div>
+  <h1>A-SARP</h1>
+  <p class="subtitle">
+    Autonomous Search and Rescue Decision Platform<br>
+    복잡한 도시 재난 환경에서의 자율 구조 의사결정 플랫폼
+  </p>
+  <div class="header-badges">
+    <span class="tag tag-cyan">OODA Loop</span>
+    <span class="tag tag-blue">Monte Carlo · 1M Simulations</span>
+    <span class="tag tag-orange">Claude AI Agent</span>
+    <span class="tag tag-green">Post-Quantum Security</span>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-primary" href="https://github.com/ohhmoon85-ops/Auto-save" target="_blank">
+      ⬡ GitHub 저장소 보기
+    </a>
+    <a class="btn btn-outline" href="#architecture">
+      ↓ 시스템 구조 보기
+    </a>
+  </div>
+</header>
+
+<!-- ══════════════ MAIN ══════════════ -->
+<main>
+
+  <!-- STATS -->
+  <section>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value">1M+</div>
+        <div class="stat-label">몬테카를로 시뮬레이션 횟수</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">3</div>
+        <div class="stat-label">데이터 융합 소스 (GEOINT / SIGINT / OSINT)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">98%</div>
+        <div class="stat-label">붕괴 전조 증상 식별 목표 정확도</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">3</div>
+        <div class="stat-label">최적 구조 행동 방침 (COA)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">PQC</div>
+        <div class="stat-label">양자 내성 암호 (Kyber-1024)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OODA LOOP -->
+  <section>
+    <div class="section-label">Core Framework</div>
+    <div class="section-title">OODA 루프 — 탐지·추론·예측·실행</div>
+    <div class="ooda-grid">
+
+      <div class="ooda-card detect">
+        <div class="ooda-step">01 · Detect</div>
+        <div class="ooda-icon">📡</div>
+        <h3>다중 소스 데이터 융합</h3>
+        <p>위성·IoT·소셜 데이터를 실시간 병렬 처리하여 구조 대상자를 특정한다.</p>
+        <ul class="ooda-features">
+          <li>GEOINT 40% · SIGINT 35% · OSINT 25% 가중 융합</li>
+          <li>Z-Score 3.5σ + 도메인 임계값 이중 변칙 감지</li>
+          <li>전력 누출·미세 진동·열원 실시간 모니터링</li>
+        </ul>
+      </div>
+
+      <div class="ooda-card reason">
+        <div class="ooda-step">02 · Reason</div>
+        <div class="ooda-icon">🧠</div>
+        <h3>시맨틱 분석 · AI 에이전트</h3>
+        <p>비정형 텍스트에서 붕괴 전조를 추출하고 자율 분석 스크립트를 생성한다.</p>
+        <ul class="ooda-features">
+          <li>다국어 임베딩 기반 붕괴 전조 분류기</li>
+          <li>Claude AI 에이전트 자율 코드 생성·실행</li>
+          <li>신뢰도 미달 시 새 가설로 자가 수정 (최대 3회)</li>
+        </ul>
+      </div>
+
+      <div class="ooda-card predict">
+        <div class="ooda-step">03 · Predict</div>
+        <div class="ooda-icon">🔭</div>
+        <h3>디지털 트윈 · 시뮬레이션</h3>
+        <p>100만 회 몬테카를로 시뮬레이션으로 최적 구조 경로와 성공 확률을 도출한다.</p>
+        <ul class="ooda-features">
+          <li>LiDAR + 전력 설계도 기반 구조물 역설계</li>
+          <li>베이즈 추론 기반 생존 가능 시간 예측</li>
+          <li>3가지 COA 벡터 연산 병렬 평가</li>
+        </ul>
+      </div>
+
+      <div class="ooda-card direct">
+        <div class="ooda-step">04 · Direct</div>
+        <div class="ooda-icon">🛡️</div>
+        <h3>가드레일 · 인간 통제</h3>
+        <p>AUP 정책 준수 및 고위험 작전에 대한 인간 관리자 최종 승인을 강제한다.</p>
+        <ul class="ooda-features">
+          <li>5개 윤리 정책 게이트 (AUP 기반)</li>
+          <li>붕괴 위험 30% 초과 시 자율 실행 차단</li>
+          <li>AST 화이트리스트 코드 샌드박스</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DATA PIPELINE -->
+  <section>
+    <div class="section-label">Data Flow</div>
+    <div class="section-title">실시간 데이터 융합 파이프라인</div>
+    <div class="pipeline">
+      <div class="pipeline-flow">
+        <div class="pipe-node geoint">
+          <div class="icon">🛰️</div>
+          <h4>GEOINT</h4>
+          <p>위성 · LiDAR</p>
+        </div>
+        <div class="pipe-arrow">+</div>
+        <div class="pipe-node sigint">
+          <div class="icon">📶</div>
+          <h4>SIGINT/IoT</h4>
+          <p>센서 · 진동 · 열원</p>
+        </div>
+        <div class="pipe-arrow">+</div>
+        <div class="pipe-node osint">
+          <div class="icon">📱</div>
+          <h4>OSINT</h4>
+          <p>소셜 · 음성 메시지</p>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node fusion">
+          <div class="icon">⚡</div>
+          <h4>Data Fusion</h4>
+          <p>가중 신뢰도 병합</p>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-node output">
+          <div class="icon">🎯</div>
+          <h4>SubjectEntity</h4>
+          <p>구조 우선순위 결정</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section id="architecture">
+    <div class="section-label">Source Code</div>
+    <div class="section-title">모듈 아키텍처</div>
+    <div class="arch-grid">
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon blue">📡</div>
+          <div>
+            <h3>Data Fusion Pipeline</h3>
+            <div class="file">asarp/detect/fusion_pipeline.py</div>
+          </div>
+        </div>
+        <p>GEOINT·SIGINT·OSINT 이기종 데이터를 비동기 병렬 처리로 융합하고 Z-Score 기반 변칙 감지를 수행한다.</p>
+        <div class="tech-chips">
+          <span class="chip">asyncio</span>
+          <span class="chip">numpy</span>
+          <span class="chip">scipy</span>
+          <span class="chip">dataclass</span>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon purple">🧠</div>
+          <div>
+            <h3>Semantic Agent</h3>
+            <div class="file">asarp/reason/semantic_agent.py</div>
+          </div>
+        </div>
+        <p>다국어 임베딩으로 붕괴 전조를 분류하고 Claude AI가 분석 코드를 자율 생성·실행·자가 수정한다.</p>
+        <div class="tech-chips">
+          <span class="chip">Claude API</span>
+          <span class="chip">embeddings</span>
+          <span class="chip">AST sandbox</span>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon orange">🔭</div>
+          <div>
+            <h3>Monte Carlo Engine</h3>
+            <div class="file">asarp/predict/mc_simulation.py</div>
+          </div>
+        </div>
+        <p>100만 회 시뮬레이션을 벡터 연산으로 처리하여 3가지 COA의 성공률·생존 확률·구조 시간을 도출한다.</p>
+        <div class="tech-chips">
+          <span class="chip">numpy</span>
+          <span class="chip">scipy.stats</span>
+          <span class="chip">Beta / Lognormal</span>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon green">🛡️</div>
+          <div>
+            <h3>Guardrails & HITL</h3>
+            <div class="file">asarp/direct/guardrails.py</div>
+          </div>
+        </div>
+        <p>5개 AUP 정책 게이트와 Human-in-the-Loop 승인 인터페이스로 비윤리적 자원 배치를 차단한다.</p>
+        <div class="tech-chips">
+          <span class="chip">AUP Policy</span>
+          <span class="chip">HITL</span>
+          <span class="chip">audit trail</span>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon red">🔐</div>
+          <div>
+            <h3>PQC Security</h3>
+            <div class="file">asarp/security/pqc_protocol.py</div>
+          </div>
+        </div>
+        <p>NIST FIPS 203/204 표준의 Kyber-1024(KEM)·Dilithium-3(서명)·AES-256-GCM으로 양자 내성 통신을 구현한다.</p>
+        <div class="tech-chips">
+          <span class="chip">Kyber-1024</span>
+          <span class="chip">Dilithium-3</span>
+          <span class="chip">AES-256-GCM</span>
+          <span class="chip">SHA3-512</span>
+        </div>
+      </div>
+
+      <div class="arch-card">
+        <div class="arch-card-header">
+          <div class="arch-icon blue">⚙️</div>
+          <div>
+            <h3>OODA Main Loop</h3>
+            <div class="file">asarp/main.py</div>
+          </div>
+        </div>
+        <p>탐지→추론→예측→실행 4단계를 통합하는 비동기 메인 루프. 전체 시스템의 진입점.</p>
+        <div class="tech-chips">
+          <span class="chip">asyncio</span>
+          <span class="chip">OODA</span>
+          <span class="chip">integration</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- GUARDRAILS -->
+  <section>
+    <div class="section-label">Ethics & Safety</div>
+    <div class="section-title">윤리적 가드레일 정책</div>
+    <ul class="guardrail-list">
+      <li class="guardrail-item">
+        <div class="g-icon">P1</div>
+        <div>
+          <h4>자원 과잉 할당 방지</h4>
+          <p>팀 최대 3개, 드론 최대 5기로 단일 구조 대상 자원 할당을 제한한다.</p>
+        </div>
+      </li>
+      <li class="guardrail-item">
+        <div class="g-icon">P2</div>
+        <div>
+          <h4>구조 범위 외 작전 차단</h4>
+          <p>RESCUE·RECONNAISSANCE·MEDICAL·ROUTE_CLEARANCE 외 작전을 자동 차단한다.</p>
+        </div>
+      </li>
+      <li class="guardrail-item">
+        <div class="g-icon">P3</div>
+        <div>
+          <h4>신뢰도 임계값 강제</h4>
+          <p>통합 신뢰도 65% 미만 시 인간 승인 없이는 자율 실행이 불가하다.</p>
+        </div>
+      </li>
+      <li class="guardrail-item">
+        <div class="g-icon">P4</div>
+        <div>
+          <h4>데이터 주권 보호</h4>
+          <p>외부 전송 전 PII 필드를 SHA3-256 토큰으로 자동 마스킹한다 (GDPR Art.25).</p>
+        </div>
+      </li>
+      <li class="guardrail-item">
+        <div class="g-icon">P5</div>
+        <div>
+          <h4>고위험 자율 실행 금지</h4>
+          <p>추가 붕괴 위험 30% 초과 또는 지하 경로 선택 시 반드시 인간 승인을 요구한다.</p>
+        </div>
+      </li>
+      <li class="guardrail-item">
+        <div class="g-icon">P6</div>
+        <div>
+          <h4>코드 샌드박스</h4>
+          <p>AI 생성 코드를 AST 화이트리스트로 검사 후 격리된 네임스페이스에서만 실행한다.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- SECURITY -->
+  <section>
+    <div class="section-label">Security Protocol</div>
+    <div class="section-title">양자 내성 보안 프로토콜</div>
+    <div class="security-grid">
+      <div class="security-card">
+        <div class="sec-icon">🔑</div>
+        <h4>Kyber-1024</h4>
+        <p>NIST FIPS 203<br>키 캡슐화 (KEM)<br>Level 5 보안 강도</p>
+      </div>
+      <div class="security-card">
+        <div class="sec-icon">✍️</div>
+        <h4>Dilithium-3</h4>
+        <p>NIST FIPS 204<br>디지털 서명<br>위변조 방지</p>
+      </div>
+      <div class="security-card">
+        <div class="sec-icon">🔒</div>
+        <h4>AES-256-GCM</h4>
+        <p>대칭 페이로드<br>암호화 + 인증<br>무결성 보장</p>
+      </div>
+      <div class="security-card">
+        <div class="sec-icon">🔗</div>
+        <h4>SHA3-512</h4>
+        <p>무결성 해시<br>PII 토큰화<br>감사 로그</p>
+      </div>
+      <div class="security-card">
+        <div class="sec-icon">🔄</div>
+        <h4>Key Rotation</h4>
+        <p>24시간 또는<br>10,000 메시지마다<br>자동 키 교체</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <p>
+    A-SARP · Autonomous Search and Rescue Decision Platform<br>
+    <a href="https://github.com/ohhmoon85-ops/Auto-save" target="_blank">GitHub 저장소</a>
+    &nbsp;·&nbsp;
+    Built with Claude AI · NDRS
+  </p>
+</footer>
+
+</body>
+</html>
